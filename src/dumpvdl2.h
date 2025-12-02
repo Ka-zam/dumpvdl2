@@ -125,6 +125,7 @@
 #define __OPT_SOAPY_GAIN             93
 #endif
 
+#define __OPT_SYMBOL_DUMP            97
 #define __OPT_VERSION                98
 #define __OPT_HELP                   99
 #ifdef DEBUG
@@ -210,6 +211,7 @@ typedef struct {
 	float max_ppm;
 	int output_queue_hwm;
 	char *station_id;
+	char *symbol_dump_path;    // Ka-zam: dump RS blocks before/after correction
 	bool hourly, daily, utc, milliseconds;
 	bool output_raw_frames, dump_asn1, extended_header, decode_fragments;
 	bool ac_addrinfo_db_available;

@@ -44,6 +44,42 @@
 // This applies when header decoded OK without error corrections
 #define MAX_FRAME_LENGTH 0x3FFF
 
+// Ka-zam: Frame counter for symbol dump files
+static uint32_t symbol_dump_frame_count = 0;
+
+// Ka-zam: Dump RS blocks in both binary and hex formats for ground truth extraction
+static void dump_rs_blocks(const char *name, uint8_t rs_tab[][RS_N], uint32_t num_blocks) {
+	if (Config.symbol_dump_path == NULL) return;
+
+	char fname[512];
+
+	// Binary dump (.bin)
+	snprintf(fname, sizeof(fname), "%s/%s_%03u.bin", Config.symbol_dump_path, name, symbol_dump_frame_count);
+	FILE *f = fopen(fname, "wb");
+	if (f) {
+		for (uint32_t i = 0; i < num_blocks; i++)
+			fwrite(rs_tab[i], RS_N, 1, f);
+		fclose(f);
+		debug_print(D_BURST, "Wrote %s\n", fname);
+	}
+
+	// Hex text dump (.txt)
+	snprintf(fname, sizeof(fname), "%s/%s_%03u.txt", Config.symbol_dump_path, name, symbol_dump_frame_count);
+	f = fopen(fname, "w");
+	if (f) {
+		for (uint32_t b = 0; b < num_blocks; b++) {
+			fprintf(f, "# Block %u (%u bytes)\n", b, RS_N);
+			for (int i = 0; i < RS_N; i++) {
+				fprintf(f, "%02x", rs_tab[b][i]);
+				if ((i + 1) % 32 == 0) fprintf(f, "\n");
+				else if ((i + 1) % 8 == 0) fprintf(f, " ");
+			}
+			fprintf(f, "\n\n");
+		}
+		fclose(f);
+	}
+}
+
 // This applies when there were some bits corrected
 #define MAX_FRAME_LENGTH_CORRECTED 0x1FFF
 
@@ -298,6 +334,9 @@ void decode_vdl2_burst(vdl2_channel_t *v) {
 					debug_print_buf_hex(D_BURST_DETAIL, rs_tab[r], RS_N, "Block %d:\n", r);
 				}
 #endif
+				// Ka-zam: dump RS blocks before correction
+				dump_rs_blocks("rs_before", rs_tab, v->num_blocks);
+
 				bitstream_reset(v->bs);
 				for(uint32_t r = 0; r < v->num_blocks; r++) {
 					statsd_increment_per_channel(v->freq, "decoder.blocks.processed");
@@ -329,6 +368,9 @@ void decode_vdl2_burst(vdl2_channel_t *v) {
 						goto cleanup;
 					}
 				}
+				// Ka-zam: dump RS blocks after correction
+				dump_rs_blocks("rs_after", rs_tab, v->num_blocks);
+				symbol_dump_frame_count++;
 			}
 			// bitstream_append_lsbfirst() reads whole bytes, but datalen usually isn't a multiple
 			// of 8 due to bit stuffing, so we need to truncate the padding bits from the end of the bit stream.

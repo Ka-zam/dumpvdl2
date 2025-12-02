@@ -759,6 +759,7 @@ int main(int argc, char **argv) {
 		{ "sample-format",      required_argument,  NULL,   __OPT_SAMPLE_FORMAT },
 		{ "msg-filter",         required_argument,  NULL,   __OPT_MSG_FILTER },
 		{ "max-ppm",            required_argument,  NULL,   __OPT_MAX_PPM },
+		{ "symbol-dump",        required_argument,  NULL,   __OPT_SYMBOL_DUMP },
 #ifdef WITH_MIRISDR
 		{ "mirisdr",            required_argument,  NULL,   __OPT_MIRISDR },
 		{ "hw-type",            required_argument,  NULL,   __OPT_HW_TYPE },
@@ -884,6 +885,9 @@ int main(int argc, char **argv) {
 				break;
 			case __OPT_MAX_PPM:
 				Config.max_ppm = fabsf(strtof(optarg, NULL));
+				break;
+			case __OPT_SYMBOL_DUMP:
+				Config.symbol_dump_path = strdup(optarg);
 				break;
 #ifdef WITH_SQLITE
 			case __OPT_BS_DB:
